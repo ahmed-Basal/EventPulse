@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  QrCode,
   Shield,
   Sun,
   Ticket,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth, useTheme } from '@/lib/providers';
 import { getInitials } from '@/lib/api';
+import { DemoRoleKey } from '@/lib/types';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -52,17 +54,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isOrganizer = user?.roles.includes('ORGANIZER') || user?.roles.includes('ADMIN');
-  const isAdmin = user?.roles.includes('ADMIN');
+  const canCheckIn =
+    user?.roles.includes('CHECKIN_STAFF') || user?.roles.includes('ORGANIZER') || user?.roles.includes('ADMIN');
+  const canOpenOps =
+    user?.roles.includes('ADMIN') ||
+    user?.roles.includes('FINANCE_MANAGER') ||
+    user?.roles.includes('SUPPORT_AGENT');
 
   const navLinks = [
     { href: '/events', label: 'Explore', icon: Compass, show: true },
     { href: '/workspaces', label: 'Workspaces', icon: Building2, show: Boolean(user) },
     { href: '/tickets', label: 'Tickets', icon: Ticket, show: Boolean(user) },
+    { href: '/checkin', label: 'Check-In', icon: QrCode, show: Boolean(canCheckIn) },
     { href: '/events/new', label: 'Host Event', icon: CalendarPlus, show: Boolean(isOrganizer) },
-    { href: '/admin', label: 'Command Center', icon: Shield, show: Boolean(isAdmin) },
+    {
+      href: '/admin',
+      label: user?.roles.includes('ADMIN')
+        ? 'Command Center'
+        : user?.roles.includes('FINANCE_MANAGER')
+          ? 'Finance Ops'
+          : 'Support Desk',
+      icon: Shield,
+      show: Boolean(canOpenOps),
+    },
   ].filter((item) => item.show);
 
-  const handleDemoSwitch = async (role: 'admin' | 'organizer' | 'moderator' | 'member') => {
+  const handleDemoSwitch = async (role: DemoRoleKey) => {
     setAccountOpen(false);
     setMobileOpen(false);
     await loginDemo(role);
@@ -305,7 +322,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         Switch Demo Role
                       </p>
                       <div className="grid grid-cols-2 gap-1 px-1 pb-2">
-                        {(['admin', 'organizer', 'moderator', 'member'] as const).map((r) => (
+                        {(
+                          [
+                            'admin',
+                            'organizer',
+                            'finance',
+                            'support',
+                            'checkin',
+                            'speaker',
+                            'moderator',
+                            'member',
+                          ] as const
+                        ).map((r) => (
                           <button
                             key={r}
                             type="button"

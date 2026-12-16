@@ -1,5 +1,24 @@
-export type Role = 'USER' | 'MODERATOR' | 'ORGANIZER' | 'ADMIN';
-export type OrgRole = 'OWNER' | 'ADMIN' | 'MEMBER';
+export type Role =
+  | 'USER'
+  | 'SPEAKER'
+  | 'MODERATOR'
+  | 'CHECKIN_STAFF'
+  | 'SUPPORT_AGENT'
+  | 'FINANCE_MANAGER'
+  | 'ORGANIZER'
+  | 'ADMIN';
+
+export type DemoRoleKey =
+  | 'admin'
+  | 'organizer'
+  | 'finance'
+  | 'support'
+  | 'checkin'
+  | 'speaker'
+  | 'moderator'
+  | 'member';
+
+export type OrgRole = 'OWNER' | 'ADMIN' | 'FINANCE' | 'STAFF' | 'MEMBER';
 export type SaasPlan = 'FREE' | 'PRO' | 'ENTERPRISE';
 
 export interface UserOrganization {
@@ -42,6 +61,7 @@ export interface AuthUserProfile {
   location?: string | null;
   website?: string | null;
   roles: Role[];
+  permissions?: string[];
   emailVerified: boolean;
   unreadNotifications: number;
   paidTicketsCount: number;

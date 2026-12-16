@@ -98,8 +98,14 @@ export default function EventDetailPage() {
   const isHostOrAdmin = Boolean(
     user && (event.host.id === user.id || user.roles.includes('ADMIN')),
   );
-  const canModerate = Boolean(
+  const canPinComment = Boolean(
+    user && (isHostOrAdmin || user.roles.includes('MODERATOR') || user.roles.includes('SPEAKER')),
+  );
+  const canDeleteAnyComment = Boolean(
     user && (isHostOrAdmin || user.roles.includes('MODERATOR')),
+  );
+  const canCheckInDoor = Boolean(
+    user && (isHostOrAdmin || user.roles.includes('CHECKIN_STAFF')),
   );
 
   const handleRsvp = async () => {
@@ -374,7 +380,8 @@ export default function EventDetailPage() {
                 </p>
               ) : (
                 comments.map((c) => {
-                  const canDeleteThis = Boolean(user && (c.author.id === user.id || canModerate));
+                  const canDeleteThis = Boolean(user && (c.author.id === user.id || canDeleteAnyComment));
+                  const isSpeaker = c.author.roles.includes('SPEAKER');
                   return (
                     <div key={c.id} className="py-4">
                       <div className="flex items-start justify-between gap-3">
@@ -393,6 +400,14 @@ export default function EventDetailPage() {
                               >
                                 {c.author.displayName}
                               </Link>
+                              {isSpeaker && (
+                                <span
+                                  className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                                  style={{ backgroundColor: 'var(--ep-amber-soft)', color: 'var(--ep-amber)' }}
+                                >
+                                  Speaker
+                                </span>
+                              )}
                               {c.isPinned && (
                                 <span
                                   className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
@@ -415,7 +430,7 @@ export default function EventDetailPage() {
                         </div>
 
                         <div className="flex items-center gap-1">
-                          {canModerate && (
+                          {canPinComment && (
                             <button
                               type="button"
                               onClick={() => handlePinComment(c.id)}
@@ -610,8 +625,8 @@ export default function EventDetailPage() {
             )}
           </div>
 
-          {/* Organizer Door Check-In Tool */}
-          {isHostOrAdmin && event.priceCents > 0 && (
+          {/* Organizer / Check-In Staff Door Check-In Tool */}
+          {canCheckInDoor && event.priceCents > 0 && (
             <div className="ep-surface rounded-2xl p-5">
               <h3 className="flex items-center gap-2 font-display text-base font-bold">
                 <QrCode className="h-4 w-4" style={{ color: 'var(--ep-primary)' }} />

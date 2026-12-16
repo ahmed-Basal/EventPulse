@@ -75,10 +75,11 @@ export class CommentsService {
     const canPin =
       comment.event.hostId === user.id ||
       user.roles.includes(Role.ADMIN) ||
-      user.roles.includes(Role.MODERATOR);
+      user.roles.includes(Role.MODERATOR) ||
+      user.roles.includes(Role.SPEAKER);
 
     if (!canPin) {
-      throw new ForbiddenException('Only event hosts, moderators, or admins can pin Q&A comments.');
+      throw new ForbiddenException('Only speakers, event hosts, moderators, or admins can pin Q&A comments.');
     }
 
     return this.prisma.comment.update({

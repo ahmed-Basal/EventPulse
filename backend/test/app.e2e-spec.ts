@@ -206,6 +206,76 @@ describe('EventPulse SaaS API (E2E)', () => {
       .expect(200);
   });
 
+  it('enforces granular 8-role RBAC boundaries across Finance, Support, Check-In Staff, and Speaker', async () => {
+    const [finRes, supRes, chkRes, spkRes] = await Promise.all([
+      request(app.getHttpServer()).post('/api/v1/auth/demo').send({ role: 'finance' }).expect(200),
+      request(app.getHttpServer()).post('/api/v1/auth/demo').send({ role: 'support' }).expect(200),
+      request(app.getHttpServer()).post('/api/v1/auth/demo').send({ role: 'checkin' }).expect(200),
+      request(app.getHttpServer()).post('/api/v1/auth/demo').send({ role: 'speaker' }).expect(200),
+    ]);
+
+    const financeToken = finRes.body.accessToken;
+    const supportToken = supRes.body.accessToken;
+    const checkinToken = chkRes.body.accessToken;
+    const speakerToken = spkRes.body.accessToken;
+
+    // Finance Manager: allowed dashboard & CSV export, blocked from RBAC management & Email Inspector
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/finance/export')
+      .set('Authorization', `Bearer ${financeToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/emails')
+      .set('Authorization', `Bearer ${financeToken}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .patch('/api/v1/admin/users/usr_member/roles')
+      .set('Authorization', `Bearer ${financeToken}`)
+      .send({ roles: ['ADMIN'] })
+      .expect(403);
+
+    // Support Agent: allowed Email Inspector, blocked from CSV Finance Export & RBAC management
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/emails')
+      .set('Authorization', `Bearer ${supportToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/finance/export')
+      .set('Authorization', `Bearer ${supportToken}`)
+      .expect(403);
+
+    // Check-In Staff: allowed Check-In Console roster, blocked from Finance/Admin dashboard
+    const roster = await request(app.getHttpServer())
+      .get('/api/v1/payments/checkin/recent')
+      .set('Authorization', `Bearer ${checkinToken}`)
+      .expect(200);
+    expect(roster.body.stats).toBeDefined();
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/dashboard')
+      .set('Authorization', `Bearer ${checkinToken}`)
+      .expect(403);
+
+    // Speaker: allowed to post & pin Q&A answer, blocked from Admin dashboard
+    const spkComment = await request(app.getHttpServer())
+      .post('/api/v1/events/evt_distributed_sf/comments')
+      .set('Authorization', `Bearer ${speakerToken}`)
+      .send({ body: 'Official speaker slide deck will be uploaded right after the keynote!' })
+      .expect(201);
+    const pinned = await request(app.getHttpServer())
+      .patch(`/api/v1/comments/${spkComment.body.id}/pin`)
+      .set('Authorization', `Bearer ${speakerToken}`)
+      .expect(200);
+    expect(pinned.body.isPinned).toBe(true);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/comments/${spkComment.body.id}`)
+      .set('Authorization', `Bearer ${speakerToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/dashboard')
+      .set('Authorization', `Bearer ${speakerToken}`)
+      .expect(403);
+  });
+
   it('triggers Admin test email and reads it from Email Inspector & Audit Trail', async () => {
     const to = `verify_${Date.now()}@eventpulse.app`;
     const sendRes = await request(app.getHttpServer())

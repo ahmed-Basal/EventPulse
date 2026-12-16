@@ -173,6 +173,58 @@ export class AdminService {
     });
   }
 
+  async exportSettlementsCsv(): Promise<string> {
+    const orders = await this.prisma.ticketOrder.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        event: { select: { title: true } },
+        user: { select: { email: true, displayName: true } },
+        organization: { select: { name: true, plan: true } },
+      },
+    });
+
+    const escapeCsv = (v: string | number | null | undefined) => {
+      const str = String(v ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const header = [
+      'OrderId',
+      'CreatedAt',
+      'Workspace',
+      'Plan',
+      'Event',
+      'Attendee',
+      'Email',
+      'Status',
+      'Provider',
+      'GrossUSD',
+      'PlatformFeeUSD',
+      'CheckInCode',
+    ].join(',');
+
+    const rows = orders.map((o) =>
+      [
+        o.id,
+        o.createdAt.toISOString(),
+        o.organization.name,
+        o.organization.plan,
+        o.event.title,
+        o.user.displayName,
+        o.user.email,
+        o.status,
+        o.provider,
+        (o.totalAmountCents / 100).toFixed(2),
+        (o.platformFeeCents / 100).toFixed(2),
+        o.checkInCode || '',
+      ]
+        .map(escapeCsv)
+        .join(','),
+    );
+
+    return [header, ...rows].join('\n');
+  }
+
   async sendTestEmail(actor: AuthUser, dto: SendTestEmailDto) {
     const log = await this.email.sendTestEmail(dto.to, actor.displayName);
     await this.prisma.auditLog.create({

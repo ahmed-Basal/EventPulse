@@ -493,19 +493,20 @@ export class PaymentsService {
 
     const canRefund =
       actor.roles.includes(Role.ADMIN) ||
+      actor.roles.includes(Role.FINANCE_MANAGER) ||
       order.event.hostId === actor.id ||
       Boolean(
         await this.prisma.organizationMember.findFirst({
           where: {
             organizationId: order.organizationId,
             userId: actor.id,
-            role: { in: ['OWNER', 'ADMIN'] },
+            role: { in: ['OWNER', 'ADMIN', 'FINANCE'] },
           },
         }),
       );
 
     if (!canRefund) {
-      throw new ForbiddenException('Only platform admins or workspace organizers can issue refunds.');
+      throw new ForbiddenException('Only platform admins, finance managers, or workspace organizers can issue refunds.');
     }
 
     if (order.status !== OrderStatus.PAID) {
@@ -587,19 +588,20 @@ export class PaymentsService {
 
     const authorized =
       actor.roles.includes(Role.ADMIN) ||
+      actor.roles.includes(Role.CHECKIN_STAFF) ||
       order.event.hostId === actor.id ||
       Boolean(
         await this.prisma.organizationMember.findFirst({
           where: {
             organizationId: order.organizationId,
             userId: actor.id,
-            role: { in: ['OWNER', 'ADMIN'] },
+            role: { in: ['OWNER', 'ADMIN', 'STAFF'] },
           },
         }),
       );
 
     if (!authorized) {
-      throw new ForbiddenException('Only the event organizer or platform admin can check in attendees.');
+      throw new ForbiddenException('Only check-in staff, event organizers, or platform admins can check in attendees.');
     }
 
     if (order.status !== OrderStatus.PAID) {
@@ -641,6 +643,40 @@ export class PaymentsService {
       checkInCode: code,
       attendee: order.user,
       event: { id: order.event.id, title: order.event.title, slug: order.event.slug },
+    };
+  }
+
+  async getRecentCheckIns(actor: AuthUser) {
+    const isGlobalStaff =
+      actor.roles.includes(Role.ADMIN) || actor.roles.includes(Role.CHECKIN_STAFF);
+
+    const orgIds = isGlobalStaff
+      ? undefined
+      : (
+          await this.prisma.organizationMember.findMany({
+            where: { userId: actor.id, role: { in: ['OWNER', 'ADMIN', 'STAFF'] } },
+            select: { organizationId: true },
+          })
+        ).map((m) => m.organizationId);
+
+    const orders = await this.prisma.ticketOrder.findMany({
+      where: {
+        status: OrderStatus.PAID,
+        ...(orgIds ? { organizationId: { in: orgIds } } : {}),
+      },
+      orderBy: [{ checkedInAt: 'desc' }, { createdAt: 'desc' }],
+      take: 40,
+      include: {
+        event: { select: { id: true, title: true, slug: true, city: true, venue: true, date: true } },
+        user: { select: { id: true, displayName: true, email: true, username: true } },
+      },
+    });
+
+    const totalPaid = orders.length;
+    const checkedInCount = orders.filter((o) => Boolean(o.checkedInAt)).length;
+    return {
+      stats: { totalPaid, checkedInCount, pendingArrival: totalPaid - checkedInCount },
+      tickets: orders,
     };
   }
 

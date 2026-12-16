@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   DollarSign,
+  Download,
   Eye,
   Mail,
   RefreshCw,
@@ -15,7 +16,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { apiFetch, formatEventDate, formatMoneyAlways } from '@/lib/api';
+import { API_BASE, apiFetch, formatEventDate, formatMoneyAlways, getClientToken } from '@/lib/api';
 import { useAuth, useToast } from '@/lib/providers';
 import { AuditLogItem, EmailLogItem, Role } from '@/lib/types';
 
@@ -70,7 +71,16 @@ interface AdminDashboardData {
   }>;
 }
 
-const ALL_ROLES: Role[] = ['USER', 'MODERATOR', 'ORGANIZER', 'ADMIN'];
+const ALL_ROLES: Role[] = [
+  'USER',
+  'SPEAKER',
+  'MODERATOR',
+  'CHECKIN_STAFF',
+  'SUPPORT_AGENT',
+  'FINANCE_MANAGER',
+  'ORGANIZER',
+  'ADMIN',
+];
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
@@ -85,43 +95,73 @@ export default function AdminPage() {
   const [sendingTest, setSendingTest] = useState(false);
 
   const isAdmin = Boolean(user?.roles.includes('ADMIN'));
+  const canViewBilling = Boolean(
+    isAdmin || user?.roles.includes('FINANCE_MANAGER') || user?.roles.includes('SUPPORT_AGENT'),
+  );
+  const canRefund = Boolean(isAdmin || user?.roles.includes('FINANCE_MANAGER'));
+  const canExportCsv = Boolean(isAdmin || user?.roles.includes('FINANCE_MANAGER'));
+  const canInspectEmails = Boolean(isAdmin || user?.roles.includes('SUPPORT_AGENT'));
+  const canReadAudit = Boolean(
+    isAdmin || user?.roles.includes('FINANCE_MANAGER') || user?.roles.includes('SUPPORT_AGENT'),
+  );
 
   const { data: dashboard, isLoading } = useQuery<AdminDashboardData>({
-    queryKey: ['admin-dashboard'],
-    enabled: isAdmin,
+    queryKey: ['admin-dashboard', user?.id],
+    enabled: canViewBilling,
     queryFn: () => apiFetch<AdminDashboardData>('/admin/dashboard'),
   });
 
   const { data: emails = [] } = useQuery<EmailLogItem[]>({
     queryKey: ['admin-emails', emailQuery],
-    enabled: isAdmin && tab === 'emails',
+    enabled: canInspectEmails && tab === 'emails',
     queryFn: () =>
       apiFetch<EmailLogItem[]>(`/admin/emails${emailQuery ? `?q=${encodeURIComponent(emailQuery)}` : ''}`),
   });
 
   const { data: auditLogs = [] } = useQuery<AuditLogItem[]>({
     queryKey: ['admin-audit', auditQuery],
-    enabled: isAdmin && tab === 'audit',
+    enabled: canReadAudit && tab === 'audit',
     queryFn: () =>
       apiFetch<AuditLogItem[]>(`/admin/audit-logs${auditQuery ? `?q=${encodeURIComponent(auditQuery)}` : ''}`),
   });
 
-  if (loading) return <div className="mx-auto max-w-7xl px-4 py-12">Loading Command Center...</div>;
+  if (loading) return <div className="mx-auto max-w-7xl px-4 py-12">Loading Operations Console...</div>;
 
-  if (!user || !isAdmin) {
+  if (!user || !canViewBilling) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <Shield className="mx-auto h-10 w-10" style={{ color: 'var(--ep-accent)' }} />
-        <h1 className="mt-4 font-display text-2xl font-bold">Platform Admin Access Required</h1>
+        <h1 className="mt-4 font-display text-2xl font-bold">Operations Access Required</h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--ep-text-secondary)' }}>
-          The Command Center is restricted to accounts holding the ADMIN RBAC role.
+          This console is restricted to Platform Admins, Finance Managers, and Support Agents.
         </p>
         <Link href="/auth/login" className="ep-btn-primary mt-6 inline-flex px-5 py-2.5 text-sm">
-          Sign In as Admin
+          Sign In with Operations Role
         </Link>
       </div>
     );
   }
+
+  const handleExportCsv = async () => {
+    try {
+      const token = getClientToken();
+      const res = await fetch(`${API_BASE}/admin/finance/export`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('CSV export not permitted for your role.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'eventpulse-settlements.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Settlements CSV exported.', 'success');
+    } catch (err: any) {
+      toast(err.message || 'Export failed.', 'error');
+    }
+  };
 
   const handleToggleRole = async (targetUserId: string, currentRoles: Role[], role: Role) => {
     const next = currentRoles.includes(role)
@@ -202,14 +242,26 @@ export default function AdminPage() {
             Real-time SaaS MRR, Stripe ticket settlements, RBAC governance, live Email Inspector, and audit trails.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] })}
-          className="ep-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh Telemetry
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canExportCsv && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="ep-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Settlements CSV
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] })}
+            className="ep-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh Telemetry
+          </button>
+        </div>
       </div>
 
       {/* KPI Row */}
@@ -265,15 +317,17 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
+      {/* Navigation Tabs (Filtered by Granular Permissions) */}
       <div className="mt-8 flex flex-wrap gap-2 border-b pb-3" style={{ borderColor: 'var(--ep-border)' }}>
         {[
-          { id: 'orders', label: 'Orders & Refunds' },
-          { id: 'events', label: 'Events Moderation' },
-          { id: 'users', label: 'RBAC Roles' },
-          { id: 'emails', label: 'Email Inspector' },
-          { id: 'audit', label: 'Audit Trail' },
-        ].map((item) => (
+          { id: 'orders', label: canRefund ? 'Orders & Refunds' : 'Order Lookup', show: canViewBilling },
+          { id: 'events', label: 'Events Moderation', show: isAdmin },
+          { id: 'users', label: 'RBAC Roles', show: isAdmin },
+          { id: 'emails', label: 'Email Inspector', show: canInspectEmails },
+          { id: 'audit', label: 'Audit Trail', show: canReadAudit },
+        ]
+          .filter((item) => item.show)
+          .map((item) => (
           <button
             key={item.id}
             type="button"
@@ -340,7 +394,7 @@ export default function AdminPage() {
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      {o.status === 'PAID' && (
+                      {o.status === 'PAID' && canRefund && (
                         <button
                           type="button"
                           onClick={() => handleRefundOrder(o.id)}

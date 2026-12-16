@@ -9,7 +9,11 @@ datasource db {
 
 enum Role {
   USER
+  SPEAKER
   MODERATOR
+  CHECKIN_STAFF
+  SUPPORT_AGENT
+  FINANCE_MANAGER
   ORGANIZER
   ADMIN
 }
@@ -17,6 +21,8 @@ enum Role {
 enum OrgRole {
   OWNER
   ADMIN
+  FINANCE
+  STAFF
   MEMBER
 }
 

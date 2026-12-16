@@ -40,8 +40,8 @@ export class LoginDto {
 }
 
 export class DemoLoginDto {
-  @IsIn(['admin', 'organizer', 'moderator', 'member'])
-  role!: 'admin' | 'organizer' | 'moderator' | 'member';
+  @IsIn(['admin', 'organizer', 'finance', 'support', 'checkin', 'speaker', 'moderator', 'member'])
+  role!: 'admin' | 'organizer' | 'finance' | 'support' | 'checkin' | 'speaker' | 'moderator' | 'member';
 }
 
 export class VerifyEmailDto {

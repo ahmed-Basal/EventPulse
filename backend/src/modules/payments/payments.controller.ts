@@ -13,8 +13,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthUser } from '../../common/types/auth-user.type';
 import { CheckInTicketDto, CreateTicketCheckoutDto, SubscribeWorkspaceDto } from './dto/payment.dto';
 import { PaymentsService } from './payments.service';
@@ -64,7 +64,14 @@ export class PaymentsController {
   }
 
   @ApiBearerAuth()
-  @Roles(Role.ORGANIZER, Role.ADMIN)
+  @RequirePermissions('tickets:checkin')
+  @Get('checkin/recent')
+  getRecentCheckIns(@CurrentUser() user: AuthUser) {
+    return this.payments.getRecentCheckIns(user);
+  }
+
+  @ApiBearerAuth()
+  @RequirePermissions('tickets:checkin')
   @Post('checkin')
   checkIn(@CurrentUser() user: AuthUser, @Body() dto: CheckInTicketDto) {
     return this.payments.checkInByCode(user, dto);

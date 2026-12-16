@@ -46,14 +46,20 @@ Or launch the entire stack (PostgreSQL 17, Redis 7, Mailpit webmail on `:8025`, 
 docker compose up --build
 ```
 
-## Demo Accounts (Password: `Password123!`)
+## Demo Accounts — 8 Platform RBAC Roles (Password: `Password123!`)
 
 | Role | Email | Capabilities |
 |---|---|---|
-| Platform Admin | `admin@eventpulse.app` | Command Center KPIs, RBAC Role Matrix, Refunds, Email Inspector, Audit Trail |
-| Workspace Organizer | `organizer@eventpulse.app` | Multi-tenant Workspaces, Plan Upgrades, Split-Screen Event Builder, Door QR Check-In |
-| Community Moderator | `moderator@eventpulse.app` | Pin/Remove Live Q&A Comments, Waitlist & RSVP participation |
-| Member / Attendee | `member@eventpulse.app` | Discovery, Bookmarks, Free RSVP, Stripe Tickets, QR Boarding Pass Wallet |
+| Platform Admin (`ADMIN`) | `admin@eventpulse.app` | Full Command Center, 8-role RBAC Matrix, Moderation, Refunds, Email Inspector, Audit Trail |
+| Workspace Organizer (`ORGANIZER`) | `organizer@eventpulse.app` | Multi-tenant Workspaces, Plan Upgrades, Split-Screen Event Builder, Team Invites, Door Check-In |
+| Finance Manager (`FINANCE_MANAGER`) | `finance@eventpulse.app` | SaaS MRR & Ticket GMV Ledger, Stripe Refunds, CSV Settlement Exports, Audit Trail |
+| Support Agent (`SUPPORT_AGENT`) | `support@eventpulse.app` | Live Transactional Email Inspector, Test Email Dispatch, Attendee Order Lookup, Audit Trail |
+| Check-In Staff (`CHECKIN_STAFF`) | `checkin@eventpulse.app` | Dedicated Venue Door Check-In Console (`/checkin`) for QR pass scanning & live headcount |
+| Featured Speaker (`SPEAKER`) | `speaker@eventpulse.app` | Verified `SPEAKER` badge on Q&A threads + ability to pin official session answers |
+| Community Moderator (`MODERATOR`) | `moderator@eventpulse.app` | Pin & remove Live Q&A comments across sessions, Waitlist & RSVP participation |
+| Member / Attendee (`USER`) | `member@eventpulse.app` | Discovery, Bookmarks, Free RSVP, FIFO Waitlist, Stripe Tickets, QR Boarding Pass Wallet |
+
+**Multi-Tenant Workspace Roles (`OrgRole`):** `OWNER`, `ADMIN`, `FINANCE`, `STAFF`, `MEMBER`.
 
 ## Verification & Testing
 

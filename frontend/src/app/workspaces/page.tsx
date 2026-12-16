@@ -271,6 +271,8 @@ export default function WorkspacesPage() {
                       className="ep-input px-3 py-2 text-sm"
                     >
                       <option value="ADMIN">Admin</option>
+                      <option value="FINANCE">Finance</option>
+                      <option value="STAFF">Check-In Staff</option>
                       <option value="MEMBER">Member</option>
                     </select>
                     <button type="submit" className="ep-btn-primary px-4 py-2 text-sm">

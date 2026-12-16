@@ -134,7 +134,36 @@ test.describe('EventPulse Full-Stack End-to-End Verification', () => {
     expect(errors).toEqual([]);
   });
 
-  test('5. Mobile Viewport Responsiveness Check (390x844)', async ({ page }) => {
+  test('5. Specialized SaaS Roles: Check-In Staff Console, Finance Manager & Support Agent Views', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    // Check-In Staff -> lands directly on Venue Check-In Console
+    await page.goto('/auth/login');
+    await page.getByRole('button', { name: /Check-In Staff/i }).click();
+    await expect(page).toHaveURL(/\/checkin/);
+    await expect(page.getByRole('heading', { name: 'Venue Check-In Console' })).toBeVisible();
+    await expect(page.getByText('Confirmed Paid Passes')).toBeVisible();
+
+    // Finance Manager -> lands on Finance Ops with Export Settlements CSV, NO RBAC Roles tab
+    await page.goto('/auth/login');
+    await page.getByRole('button', { name: /Finance Manager/i }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(page.getByRole('button', { name: 'Export Settlements CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'RBAC Roles' })).toHaveCount(0);
+
+    // Support Agent -> sees Email Inspector, NO Export Settlements CSV, NO RBAC Roles tab
+    await page.goto('/auth/login');
+    await page.getByRole('button', { name: /Support Agent/i }).click();
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(page.getByRole('button', { name: 'Email Inspector' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export Settlements CSV' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'RBAC Roles' })).toHaveCount(0);
+
+    expect(errors).toEqual([]);
+  });
+
+  test('6. Mobile Viewport Responsiveness Check (390x844)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

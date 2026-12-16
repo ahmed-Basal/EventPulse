@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { API_BASE, apiFetch, getClientToken, setClientToken } from './api';
-import { AuthUserProfile, NotificationItem } from './types';
+import { AuthUserProfile, DemoRoleKey, NotificationItem } from './types';
 
 // --- Theme Context ---
 type Theme = 'dark' | 'light';
@@ -34,7 +34,7 @@ interface AuthContextValue {
   unreadCount: number;
   refreshUser: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
-  loginDemo: (role: 'admin' | 'organizer' | 'moderator' | 'member') => Promise<void>;
+  loginDemo: (role: DemoRoleKey) => Promise<void>;
   logout: () => Promise<void>;
   setAuthSession: (user: AuthUserProfile, accessToken: string) => void;
   markNotificationRead: (id: string) => Promise<void>;
@@ -166,7 +166,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
 
   const loginDemo = useCallback(
-    async (role: 'admin' | 'organizer' | 'moderator' | 'member') => {
+    async (role: DemoRoleKey) => {
       const res = await apiFetch<{ user: AuthUserProfile; accessToken: string }>('/auth/demo', {
         method: 'POST',
         body: JSON.stringify({ role }),

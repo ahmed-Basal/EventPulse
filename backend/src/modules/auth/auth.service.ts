@@ -11,6 +11,7 @@ import { OrgRole, Role, SaasPlan } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolvePermissions } from '../../common/auth/permissions';
 import { slugify } from '../../common/utils/slug.util';
 import { EmailService } from '../email/email.service';
 import {
@@ -25,6 +26,10 @@ import {
 const DEMO_EMAILS: Record<DemoLoginDto['role'], string> = {
   admin: 'admin@eventpulse.app',
   organizer: 'organizer@eventpulse.app',
+  finance: 'finance@eventpulse.app',
+  support: 'support@eventpulse.app',
+  checkin: 'checkin@eventpulse.app',
+  speaker: 'speaker@eventpulse.app',
   moderator: 'moderator@eventpulse.app',
   member: 'member@eventpulse.app',
 };
@@ -109,6 +114,7 @@ export class AuthService {
 
     return {
       ...user,
+      permissions: resolvePermissions(user.roles),
       unreadNotifications: user._count.notifications,
       paidTicketsCount: user._count.ticketOrders,
       bookmarksCount: user._count.bookmarks,

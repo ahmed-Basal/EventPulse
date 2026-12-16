@@ -10,7 +10,7 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
 
-  // 1. Users covering all 4 platform RBAC roles
+  // 1. Users covering all 8 platform RBAC roles
   const users = [
     {
       id: 'usr_admin',
@@ -20,7 +20,7 @@ async function main() {
       bio: 'Platform Architect & EventPulse Lead. Building resilient multi-tenant developer infrastructure.',
       location: 'San Francisco, CA',
       website: 'https://eventpulse.app',
-      roles: [Role.ADMIN, Role.ORGANIZER, Role.MODERATOR, Role.USER],
+      roles: [Role.ADMIN, Role.ORGANIZER, Role.FINANCE_MANAGER, Role.SUPPORT_AGENT, Role.CHECKIN_STAFF, Role.MODERATOR, Role.USER],
       emailVerified: true,
     },
     {
@@ -31,7 +31,51 @@ async function main() {
       bio: 'Staff Systems Engineer & Cloud Guild Organizer. Hosting hands-on workshops across North America and Europe.',
       location: 'London, UK',
       website: 'https://cloudguild.dev',
-      roles: [Role.ORGANIZER, Role.USER],
+      roles: [Role.ORGANIZER, Role.CHECKIN_STAFF, Role.USER],
+      emailVerified: true,
+    },
+    {
+      id: 'usr_finance',
+      email: 'finance@eventpulse.app',
+      username: 'elena_vance',
+      displayName: 'Elena Vance',
+      bio: 'Revenue Operations & Stripe Billing Lead overseeing ticket settlements, refunds, and SaaS MRR.',
+      location: 'New York, NY',
+      website: 'https://eventpulse.app/finance',
+      roles: [Role.FINANCE_MANAGER, Role.USER],
+      emailVerified: true,
+    },
+    {
+      id: 'usr_support',
+      email: 'support@eventpulse.app',
+      username: 'david_park',
+      displayName: 'David Park',
+      bio: 'Customer Support Operations Specialist managing attendee order assistance and transactional email delivery.',
+      location: 'Toronto, Canada',
+      website: 'https://eventpulse.app/support',
+      roles: [Role.SUPPORT_AGENT, Role.USER],
+      emailVerified: true,
+    },
+    {
+      id: 'usr_checkin',
+      email: 'checkin@eventpulse.app',
+      username: 'nina_patel',
+      displayName: 'Nina Patel',
+      bio: 'Venue Operations & Door Check-In Coordinator handling rapid QR pass validation on event day.',
+      location: 'San Francisco, CA',
+      website: null,
+      roles: [Role.CHECKIN_STAFF, Role.USER],
+      emailVerified: true,
+    },
+    {
+      id: 'usr_speaker',
+      email: 'speaker@eventpulse.app',
+      username: 'liam_oconnor',
+      displayName: 'Liam O\'Connor',
+      bio: 'Principal Distributed Systems Speaker & Author. Keynote presenter on event-driven SaaS architectures.',
+      location: 'Dublin, Ireland',
+      website: 'https://liamoconnor.dev',
+      roles: [Role.SPEAKER, Role.USER],
       emailVerified: true,
     },
     {
@@ -108,13 +152,16 @@ async function main() {
     },
   });
 
-  // Organization Memberships
+  // Organization Memberships across all 5 OrgRoles
   const memberships = [
     { organizationId: cloudGuildOrg.id, userId: 'usr_organizer', role: OrgRole.OWNER },
     { organizationId: cloudGuildOrg.id, userId: 'usr_admin', role: OrgRole.ADMIN },
+    { organizationId: cloudGuildOrg.id, userId: 'usr_finance', role: OrgRole.FINANCE },
+    { organizationId: cloudGuildOrg.id, userId: 'usr_checkin', role: OrgRole.STAFF },
     { organizationId: cloudGuildOrg.id, userId: 'usr_moderator', role: OrgRole.MEMBER },
     { organizationId: frontierLabsOrg.id, userId: 'usr_admin', role: OrgRole.OWNER },
     { organizationId: frontierLabsOrg.id, userId: 'usr_organizer', role: OrgRole.ADMIN },
+    { organizationId: frontierLabsOrg.id, userId: 'usr_checkin', role: OrgRole.STAFF },
   ];
 
   for (const m of memberships) {

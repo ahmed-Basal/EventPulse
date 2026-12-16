@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ORGANIZER
+  ADMIN
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum SaasPlan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum PlanStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  REFUNDED
+  EXPIRED
+  FAILED
+}
+
+enum PaymentProvider {
+  STRIPE
+  SANDBOX
+}
+
+enum EmailStatus {
+  SENT
+  SANDBOX
+  FAILED
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  username            String    @unique
+  passwordHash        String
+  displayName         String
+  bio                 String?
+  avatarUrl           String?
+  location            String?
+  website             String?
+  roles               Role[]    @default([USER])
+  emailVerified       Boolean   @default(false)
+  verificationToken   String?   @unique
+  resetToken          String?   @unique
+  resetTokenExpiresAt DateTime?
+  refreshTokenHash    String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  memberships   OrganizationMember[]
+  hostedEvents  Event[]              @relation("EventHost")
+  attendances   EventAttendee[]
+  waitlists     WaitlistEntry[]
+  bookmarks     Bookmark[]
+  ticketOrders  TicketOrder[]
+  comments      Comment[]
+  notifications Notification[]
+  following     UserFollow[]         @relation("UserFollowing")
+  followers     UserFollow[]         @relation("UserFollowers")
+  auditLogs     AuditLog[]
+}
+
+model Organization {
+  id                   String     @id @default(cuid())
+  name                 String
+  slug                 String     @unique
+  description          String?
+  logoUrl              String?
+  website              String?
+  plan                 SaasPlan   @default(FREE)
+  planStatus           PlanStatus @default(ACTIVE)
+  stripeCustomerId     String?    @unique
+  stripeSubscriptionId String?    @unique
+  currentPeriodEnd     DateTime?
+  maxEventsPerMonth    Int        @default(3)
+  maxAttendeesPerEvent Int        @default(100)
+  platformFeeBps       Int        @default(500) // 5.00% on Free, 2.50% Pro, 1.00% Enterprise
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  members      OrganizationMember[]
+  events       Event[]
+  ticketOrders TicketOrder[]
+  auditLogs    AuditLog[]
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrgRole  @default(MEMBER)
+  joinedAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Event {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  organizationId String
+  hostId         String
+  title          String
+  description    String
+  category       String
+  level          String    @default("All Levels")
+  tags           String[]  @default([])
+  date           DateTime
+  endDate        DateTime?
+  city           String
+  venue          String
+  isOnline       Boolean   @default(false)
+  meetingUrl     String?
+  latitude       Float     @default(37.7749)
+  longitude      Float     @default(-122.4194)
+  coverImage     String?
+  priceCents     Int       @default(0)
+  currency       String    @default("usd")
+  maxCapacity    Int       @default(50)
+  isCancelled    Boolean   @default(false)
+  isPublished    Boolean   @default(true)
+  reminderSentAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  host         User            @relation("EventHost", fields: [hostId], references: [id], onDelete: Cascade)
+  attendees    EventAttendee[]
+  waitlist     WaitlistEntry[]
+  bookmarks    Bookmark[]
+  ticketOrders TicketOrder[]
+  comments     Comment[]
+
+  @@index([organizationId])
+  @@index([date])
+  @@index([category])
+  @@index([city])
+}
+
+model EventAttendee {
+  id          String    @id @default(cuid())
+  eventId     String
+  userId      String
+  isHost      Boolean   @default(false)
+  checkedInAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  eventId    String
+  userId     String
+  joinedAt   DateTime  @default(now())
+  promotedAt DateTime?
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId, joinedAt])
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
+
+model TicketOrder {
+  id                    String          @id @default(cuid())
+  eventId               String
+  userId                String
+  organizationId        String
+  quantity              Int             @default(1)
+  unitPriceCents        Int
+  platformFeeCents      Int             @default(0)
+  totalAmountCents      Int
+  currency              String          @default("usd")
+  status                OrderStatus     @default(PENDING)
+  provider              PaymentProvider @default(STRIPE)
+  stripeSessionId       String?         @unique
+  stripePaymentIntentId String?         @unique
+  idempotencyKey        String?         @unique
+  checkInCode           String?         @unique
+  checkedInAt           DateTime?
+  refundedAt            DateTime?
+  expiresAt             DateTime
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+  @@index([organizationId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  eventId   String
+  authorId  String
+  body      String
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model UserFollow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+}
+
+model EmailLog {
+  id        String      @id @default(cuid())
+  to        String
+  subject   String
+  template  String
+  provider  String
+  status    EmailStatus @default(SANDBOX)
+  messageId String?
+  error     String?
+  html      String
+  metadata  Json?
+  createdAt DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([to])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorId        String?
+  actorEmail     String?
+  organizationId String?
+  action         String
+  entityType     String
+  entityId       String?
+  details        Json?
+  createdAt      DateTime @default(now())
+
+  actor        User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model ProcessedWebhookEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique
+  eventType     String
+  processedAt   DateTime @default(now())
+}

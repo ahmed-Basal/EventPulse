@@ -1,0 +1,69 @@
+# EventPulse — Multi-Tenant Event & Ticketing SaaS
+
+Global English-only Event Management & Ticketing SaaS platform built with **Next.js 15 (App Router)**, **NestJS 11**, **Prisma ORM**, **PostgreSQL 17**, **Stripe Checkout & Subscriptions**, **Socket.IO**, **Server-Sent Events (SSE)**, and a **Multi-Provider Transactional Email Engine**.
+
+## Architecture Highlights
+
+- **Multi-Tenant SaaS Workspaces (`Organizations`):** Every event belongs to an isolated tenant workspace with team roles (`OWNER`, `ADMIN`, `MEMBER`) and plan-enforced quotas:
+  - **Starter (`FREE`):** `$0/mo` · 3 events/month · 100 attendees/event · 5.0% ticket fee
+  - **Pro (`PRO`):** `$29/mo` · 25 events/month · 500 attendees/event · 2.5% ticket fee
+  - **Enterprise (`ENTERPRISE`):** `$99/mo` · 250 events/month · 5,000 attendees/event · 1.0% ticket fee
+- **Role-Based Access Control (RBAC):** `USER` (Member), `MODERATOR`, `ORGANIZER`, and `ADMIN` roles enforced globally via NestJS `JwtAuthGuard` + `RolesGuard`, backed by JWT + HttpOnly refresh cookies.
+- **Concurrency-Safe Ticketing & FIFO Waitlists:** PostgreSQL transaction-scoped advisory locks (`pg_advisory_xact_lock`) serialize RSVPs, automatic FIFO waitlist promotions, seat-hold checks, capacity edits, and Stripe webhook fulfillments so events never oversell.
+- **Dual Stripe Billing + Sandbox Mode:**
+  - Paid Event Ticket Checkout (`mode: 'payment'`) with idempotency keys, 30-minute seat holds, raw-body webhook signature verification, `ProcessedWebhookEvent` deduplication, QR check-in codes (`EP-XXXX-XXXX`), door check-in verification, and 1-click refunds.
+  - SaaS Workspace Subscription Checkout (`mode: 'subscription'`) for `PRO` & `ENTERPRISE` tiers.
+  - Automatic Sandbox Checkout simulator when `STRIPE_SECRET_KEY` is omitted so local dev & E2E tests verify the complete fulfillment pipeline out of the box.
+- **Transactional Email Service & Live Inspector:**
+  - Pluggable provider chain: **Resend API** → **Brevo API** → **SMTP (Nodemailer / Mailpit)** → **Local Sandbox**.
+  - 8 XSS-escaped, responsive branded HTML templates (Welcome Verification, Password Reset, Ticket Confirmation with embedded QR image, Waitlist Promotion, Refund Confirmation, Event Cancellation, 24-Hour Event Reminder cron job, Workspace Plan Upgrade).
+  - Every dispatched email is persisted in `EmailLog` and inspectable as rendered HTML inside **Admin Command Center → Email Inspector** (`/admin`).
+- **Real-Time Collaboration:** Live Socket.IO Q&A threads with host/moderator pinning + Server-Sent Events (SSE) real-time notification bell.
+
+## Quick Start (Local Development — Zero Docker Required)
+
+1. **Install dependencies:**
+   ```bash
+   npm run install:all
+   ```
+2. **Start zero-config local PostgreSQL 17 (embedded PGlite wire server on port `5433`):**
+   ```bash
+   npm run db:local
+   ```
+3. **Sync schema & seed demo accounts/events:**
+   ```bash
+   npm run db:push
+   npm run db:seed
+   ```
+4. **Start NestJS API (`http://localhost:4000/api/v1` · Swagger at `/api/docs`) & Next.js UI (`http://localhost:3000`):**
+   ```bash
+   npm run dev:backend
+   npm run dev:frontend
+   ```
+
+Or launch the entire stack (PostgreSQL 17, Redis 7, Mailpit webmail on `:8025`, Backend, Frontend) with Docker Compose:
+```bash
+docker compose up --build
+```
+
+## Demo Accounts (Password: `Password123!`)
+
+| Role | Email | Capabilities |
+|---|---|---|
+| Platform Admin | `admin@eventpulse.app` | Command Center KPIs, RBAC Role Matrix, Refunds, Email Inspector, Audit Trail |
+| Workspace Organizer | `organizer@eventpulse.app` | Multi-tenant Workspaces, Plan Upgrades, Split-Screen Event Builder, Door QR Check-In |
+| Community Moderator | `moderator@eventpulse.app` | Pin/Remove Live Q&A Comments, Waitlist & RSVP participation |
+| Member / Attendee | `member@eventpulse.app` | Discovery, Bookmarks, Free RSVP, Stripe Tickets, QR Boarding Pass Wallet |
+
+## Verification & Testing
+
+```bash
+# NestJS Unit Tests (Email templates & XSS escaping)
+npm run test:backend
+
+# NestJS Supertest API E2E Tests (RBAC, SaaS Workspaces, Stripe/Sandbox, QR Check-In, Refunds, Emails)
+npm run test:backend:e2e
+
+# Playwright Full-Stack Browser E2E Tests (Desktop + Mobile 390px)
+npm run test:e2e
+```

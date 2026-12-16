@@ -2,6 +2,26 @@
 
 Global English-only Event Management & Ticketing SaaS platform built with **Next.js 15 (App Router)**, **NestJS 11**, **Prisma ORM**, **PostgreSQL 17**, **Stripe Checkout & Subscriptions**, **Socket.IO**, **Server-Sent Events (SSE)**, and a **Multi-Provider Transactional Email Engine**.
 
+## Product Showcase
+
+### Editorial Discovery (Light & Dark Themes)
+| Warm Alabaster Light | Deep Obsidian Dark |
+|---|---|
+| ![EventPulse Home Light](docs/screenshots/01-home-light.png) | ![EventPulse Home Dark](docs/screenshots/02-home-dark.png) |
+
+### Core SaaS Workflows
+| Explore Events & Filters | 8-Role RBAC Demo Access |
+|---|---|
+| ![Explore Events](docs/screenshots/03-explore-events.png) | ![8-Role RBAC Login](docs/screenshots/04-rbac-login.png) |
+
+| QR Boarding Pass Ticket Wallet | Multi-Tenant SaaS Workspaces |
+|---|---|
+| ![Ticket Wallet QR](docs/screenshots/05-ticket-wallet-qr.png) | ![SaaS Workspaces](docs/screenshots/06-saas-workspaces.png) |
+
+| Venue Door Check-In Console | Admin Command Center & Live Email Inspector |
+|---|---|
+| ![Venue Check-In Console](docs/screenshots/07-checkin-console.png) | ![Admin Email Inspector](docs/screenshots/09-email-inspector.png) |
+
 ## Architecture Highlights
 
 - **Multi-Tenant SaaS Workspaces (`Organizations`):** Every event belongs to an isolated tenant workspace with team roles (`OWNER`, `ADMIN`, `MEMBER`) and plan-enforced quotas:

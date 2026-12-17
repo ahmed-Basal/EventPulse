@@ -1,6 +1,9 @@
 # EventPulse — Multi-Tenant Event & Ticketing SaaS
 
-Global English-only Event Management & Ticketing SaaS platform built with **Next.js 15 (App Router)**, **NestJS 11**, **Prisma ORM**, **PostgreSQL 17**, **Stripe Checkout & Subscriptions**, **Socket.IO**, **Server-Sent Events (SSE)**, and a **Multi-Provider Transactional Email Engine**.
+Global English-only Event Management & Ticketing SaaS platform built with **Next.js 15 (App Router)**, **NestJS 11**, **Prisma ORM**, **PostgreSQL 17**, **Stripe Checkout & Subscriptions**, **Socket.IO**, **Server-Sent Events (SSE)**, and a **Multi-Provider Transactional Email Engine (Brevo / Resend / SMTP / Sandbox)**.
+
+- **Live Web App (Vercel):** https://eventpulse-web-sandy.vercel.app
+- **Live NestJS 11 API (Vercel + Supabase PostgreSQL 17):** https://eventpulse-api-umber.vercel.app/api/v1/health · [Swagger Docs](https://eventpulse-api-umber.vercel.app/api/docs)
 
 ## Product Showcase
 

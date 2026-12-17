@@ -130,7 +130,10 @@ export class EmailService {
   }
 
   private getFrontendUrl(): string {
-    return (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/$/, '');
+    return (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000')
+      .split(',')[0]
+      .trim()
+      .replace(/\/$/, '');
   }
 
   async sendWelcomeVerification(to: string, displayName: string, token: string) {

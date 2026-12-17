@@ -25,16 +25,17 @@ export class AuthController {
 
   private setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
     const secure = this.config.get<string>('COOKIE_SECURE') === 'true';
+    const sameSite: 'lax' | 'none' = secure ? 'none' : 'lax';
     res.cookie('ep_access_token', accessToken, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite,
       secure,
       path: '/',
       maxAge: 15 * 60 * 1000,
     });
     res.cookie('ep_refresh_token', refreshToken, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite,
       secure,
       path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -42,8 +43,10 @@ export class AuthController {
   }
 
   private clearAuthCookies(res: Response) {
-    res.clearCookie('ep_access_token', { path: '/' });
-    res.clearCookie('ep_refresh_token', { path: '/' });
+    const secure = this.config.get<string>('COOKIE_SECURE') === 'true';
+    const sameSite: 'lax' | 'none' = secure ? 'none' : 'lax';
+    res.clearCookie('ep_access_token', { httpOnly: true, sameSite, secure, path: '/' });
+    res.clearCookie('ep_refresh_token', { httpOnly: true, sameSite, secure, path: '/' });
   }
 
   @Public()
